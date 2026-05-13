@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex flex-col lg:flex-row gap-8">
+        
+        <!-- Sidebar: Controls -->
+        <div class="lg:w-1/3 space-y-6">
+            <div class="glass-panel p-6 rounded-2xl border border-white/10 relative overflow-hidden">
+                <!-- Progress Bar -->
+                <div id="generation-progress-container" class="absolute top-0 left-0 w-full h-1 bg-gray-800 hidden">
+                    <div id="generation-progress-bar" class="h-full bg-gradient-to-r from-purple-500 to-cyan-500 w-0 transition-all duration-300"></div>
+                </div>
+
+                <h3 class="font-orbitron text-xl font-bold mb-4 text-purple-400">DESIGN STUDIO</h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-400 mb-1">Describe your design</label>
+                        <textarea id="design-prompt" rows="3" class="w-full bg-gray-900/50 border border-gray-700 rounded-lg p-3 text-sm focus:ring-purple-500 focus:border-purple-500 transition-all" placeholder="e.g. A futuristic neon-lit trench coat with holographic silk lining..."></textarea>
+                    </div>
+                    
+                    <button id="generate-btn" class="w-full py-3 bg-gradient-to-r from-purple-600 to-cyan-600 rounded-lg font-bold text-sm tracking-wider hover:opacity-90 transition-all shadow-lg shadow-purple-500/20">
+                        GENERATE DESIGN
+                    </button>
+                    
+                    <button id="regenerate-btn" class="w-full py-2 border border-gray-700 text-gray-400 rounded-lg font-bold text-xs tracking-widest hover:bg-white/5 transition-all hidden">
+                        REGENERATE DESIGN
+                    </button>
+                </div>
+            </div>
+
+            <!-- Edit Section (Hidden until generated) -->
+            <div id="edit-section" class="glass-panel p-6 rounded-2xl border border-white/10 hidden animate-fade-in">
+                <h3 class="font-orbitron text-lg font-bold mb-4 text-cyan-400">AI EDITOR</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-400 mb-1">Tell AI what to change</label>
+                        <input id="edit-prompt" type="text" class="w-full bg-gray-900/50 border border-gray-700 rounded-lg p-3 text-sm focus:ring-cyan-500 focus:border-cyan-500 transition-all" placeholder="e.g. Make it more oversized and add glowing patches">
+                    </div>
+                    <button id="edit-btn" class="w-full py-2 border border-cyan-500 text-cyan-400 rounded-lg font-bold text-xs tracking-widest hover:bg-cyan-500/10 transition-all">
+                        UPDATE DESIGN
+                    </button>
+                </div>
+            </div>
+
+            <!-- AI Confidence & Stats -->
+            <div id="ai-stats" class="glass-panel p-4 rounded-2xl border border-white/10 hidden animate-fade-in">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs text-gray-500 uppercase tracking-widest">AI Confidence</span>
+                    <span id="ai-confidence-value" class="text-sm font-bold text-cyan-400">95%</span>
+                </div>
+                <div class="w-full bg-gray-800 h-1.5 rounded-full mt-2">
+                    <div id="ai-confidence-bar" class="bg-cyan-500 h-full rounded-full" style="width: 95%"></div>
+                </div>
+            </div>
+
+            <!-- History Section -->
+            <div class="glass-panel p-6 rounded-2xl border border-white/10">
+                <h3 class="font-orbitron text-lg font-bold mb-4 text-gray-400 uppercase tracking-widest text-sm">Design History</h3>
+                <div id="history-list" class="space-y-3 max-h-48 overflow-y-auto">
+                    {% for item in history %}
+                    <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/5 cursor-pointer transition-all border border-transparent hover:border-white/5">
+                        <img src="{{ item.image }}" class="w-10 h-10 rounded object-cover">
+                        <div class="flex-grow overflow-hidden">
+                            <p class="text-[10px] font-bold truncate text-gray-300">{{ item.prompt }}</p>
+                            <p class="text-[8px] text-gray-500 uppercase">{{ item.params.type }} • {{ item.params.color }}</p>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p id="history-empty" class="text-xs text-gray-600 italic">No history yet...</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Order Section (Hidden until generated) -->
+            <div id="order-section" class="glass-panel p-6 rounded-2xl border border-white/10 hidden animate-fade-in">
+                <h3 class="font-orbitron text-lg font-bold mb-4 text-white">READY TO WEAR?</h3>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">SIZE</label>
+                        <select id="size-select" class="w-full bg-gray-900/50 border border-gray-700 rounded-lg p-2 text-xs">
+                            <option>XS</option>
+                            <option>S</option>
+                            <option selected>M</option>
+                            <option>L</option>
+                            <option>XL</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">QUANTITY</label>
+                        <input id="quantity-input" type="number" value="1" min="1" class="w-full bg-gray-900/50 border border-gray-700 rounded-lg p-2 text-xs">
+                    </div>
+                </div>
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-gray-400">Estimated Price:</span>
+                    <span id="price-display" class="text-xl font-bold text-green-400">$150.00</span>
+                </div>
+                <button id="order-btn" class="w-full py-3 bg-white text-black rounded-lg font-bold text-sm tracking-wider hover:bg-gray-200 transition-all">
+                    PLACE ORDER
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Display: 3D Preview & Attributes -->
+        <div class="lg:w-2/3 space-y-6">
+            <div class="glass-panel rounded-2xl border border-white/10 overflow-hidden relative min-h-[500px] flex flex-col">
+                <!-- Tabs -->
+                <div class="flex border-b border-white/10">
+                    <button class="px-6 py-3 text-sm font-bold border-b-2 border-purple-500 bg-white/5">3D PREVIEW</button>
+                    <button class="px-6 py-3 text-sm font-bold text-gray-500 hover:text-gray-300 transition-colors" onclick="alert('Avatar mode coming soon!')">AVATAR TRY-ON</button>
+                </div>
+
+                <!-- 3D Canvas Container -->
+                <div id="three-container" class="flex-grow bg-gradient-to-b from-gray-900/20 to-black/40 relative">
+                    <div id="canvas-loader" class="absolute inset-0 flex items-center justify-center bg-black/60 z-20 hidden">
+                        <div class="text-center">
+                            <div class="inline-block w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+                            <p class="font-orbitron text-xs tracking-widest text-purple-400">ANALYZING GEOMETRY...</p>
+                        </div>
+                    </div>
+                    <!-- Empty State -->
+                    <div id="preview-empty" class="absolute inset-0 flex items-center justify-center text-center p-8">
+                        <div>
+                            <div class="text-6xl mb-4 opacity-20">👕</div>
+                            <h4 class="text-xl font-orbitron font-bold text-gray-600">PREVIEW READY</h4>
+                            <p class="text-gray-700 text-sm">Generate a design to visualize it here.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attributes Overlay -->
+                <div id="attributes-overlay" class="absolute bottom-6 left-6 right-6 flex flex-wrap gap-4 hidden animate-fade-in-up">
+                    <div class="px-4 py-2 bg-black/60 backdrop-blur-md border border-white/10 rounded-full text-xs font-medium">
+                        <span class="text-gray-500 mr-2">FABRIC:</span> <span id="attr-fabric" class="text-purple-400">---</span>
+                    </div>
+                    <div class="px-4 py-2 bg-black/60 backdrop-blur-md border border-white/10 rounded-full text-xs font-medium">
+                        <span class="text-gray-500 mr-2">FIT:</span> <span id="attr-fit" class="text-cyan-400">---</span>
+                    </div>
+                    <div class="px-4 py-2 bg-black/60 backdrop-blur-md border border-white/10 rounded-full text-xs font-medium">
+                        <span class="text-gray-500 mr-2">STYLE:</span> <span id="attr-style" class="text-white">---</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Design Image Card -->
+            <div id="design-image-card" class="glass-panel p-6 rounded-2xl border border-white/10 hidden animate-fade-in">
+                <h3 class="font-orbitron text-lg font-bold mb-4">AI GENERATED CONCEPT</h3>
+                <div class="rounded-xl overflow-hidden border border-white/5 aspect-video relative">
+                    <img id="design-image" src="" alt="AI Design" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                    <div class="absolute bottom-4 left-4">
+                        <p id="design-title" class="font-orbitron text-sm font-bold tracking-widest text-white uppercase"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div id="success-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm hidden">
+    <div class="glass-panel p-10 rounded-3xl border border-green-500/30 text-center max-w-sm mx-4 shadow-[0_0_50px_rgba(34,197,94,0.2)]">
+        <div class="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+            <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+        </div>
+        <h2 class="font-orbitron text-2xl font-bold mb-2 text-white">ORDER PLACED!</h2>
+        <p class="text-gray-400 mb-8">Your unique AI-designed garment is now entering production.</p>
+        <button onclick="document.getElementById('success-modal').classList.add('hidden')" class="w-full py-3 bg-green-600 text-white rounded-lg font-bold tracking-widest hover:bg-green-500 transition-all">
+            CONTINUE DESIGNING
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/three-scene.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}
